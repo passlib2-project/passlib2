@@ -583,7 +583,7 @@ class _NoBackend(_BcryptCommon):
         self._stub_requires_backend()
         # NOTE: have to use super() here so that we don't recursively
         #       call subclass's wrapped _calc_checksum, e.g. bcrypt_sha256._calc_checksum
-        return super()._calc_checksum(secret)
+        return self._calc_checksum(secret)
 
     #===================================================================
     # eoc
@@ -609,10 +609,10 @@ class _BcryptBackend(_BcryptCommon):
         except ImportError: # pragma: no cover
             return False
         try:
-            version = _bcrypt.__about__.__version__
-        except:
-            log.warning("(trapped) error reading bcrypt version", exc_info=True)
-            version = '<unknown>'
+            import bcrypt
+            version = getattr(bcrypt, "__version__", None)
+        except Exception:
+            version = None
 
         log.debug("detected 'bcrypt' backend, version %r", version)
         return mixin_cls._finalize_backend_mixin(name, dryrun)
@@ -644,6 +644,9 @@ class _BcryptBackend(_BcryptCommon):
         config = self._get_config(ident)
         if isinstance(config, str):
             config = config.encode("ascii")
+        # Bcrypt 4.0 strictly enforces a 72 byte limit for passwords
+        if len(secret) > 72:
+            secret = secret[:72]
         hash = _bcrypt.hashpw(secret, config)
         assert isinstance(hash, bytes)
         if not hash.startswith(config) or len(hash) != len(config)+31:

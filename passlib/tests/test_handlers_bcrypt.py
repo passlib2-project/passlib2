@@ -215,6 +215,8 @@ class _bcrypt_test(HandlerCase):
         def check_bcrypt(secret, hash):
             """bcrypt"""
             secret = to_bytes(secret, self.FuzzHashGenerator.password_encoding)
+            if len(secret) > 72:
+                secret = secret[:72]
             if hash.startswith(IDENT_2B):
                 # bcrypt <1.1 lacks 2B support
                 hash = IDENT_2A + hash[4:]
